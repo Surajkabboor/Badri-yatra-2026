@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Badri Yatra 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+  :root {
+    --saffron: #E8690A;
+    --deep-saffron: #C2520A;
+    --gold: #D4A017;
+    --cream: #FDF6E3;
+    --warm-white: #FEFAF0;
+    --dark-brown: #2C1A0E;
+    --medium-brown: #5C3A1E;
+    --light-brown: #8B5E3C;
+    --red-temple: #B22222;
+    --soft-gold: #F0C060;
+    --bg-card: #FFFDF5;
+    --shadow: rgba(44,26,14,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Crimson Pro', Georgia, serif;
+    background: var(--cream);
+    color: var(--dark-brown);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(160deg, #2C1A0E 0%, #5C3A1E 50%, #8B2500 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23E8690A' fill-opacity='0.07'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+    pointer-events: none;
+  }
+  .header-inner {
+    position: relative;
+    padding: 28px 20px 22px;
+    text-align: center;
+  }
+  .om-symbol {
+    font-size: 2.6rem;
+    color: var(--soft-gold);
+    display: block;
+    margin-bottom: 8px;
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%,100% { text-shadow: 0 0 20px rgba(212,160,23,0.5); }
+    50%      { text-shadow: 0 0 40px rgba(212,160,23,0.9), 0 0 70px rgba(232,105,10,0.3); }
+  }
+  .header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-weight: 700;
+    color: var(--soft-gold);
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .header-dates {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: #FFCF80;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+  .header-organizer {
+    font-size: 0.82rem;
+    color: rgba(255,220,140,0.75);
+  }
+  .header-organizer span { color: #FFCF80; font-weight: 600; }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--saffron);
+    display: flex;
+    justify-content: space-around;
+    padding: 12px 6px;
+    border-bottom: 3px solid var(--gold);
+  }
+  .stat { text-align: center; color: white; }
+  .stat-num {
+    font-family: 'Cinzel', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: block;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.9;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* ── WEEK FILTER ── */
+  .filter-bar {
+    background: var(--warm-white);
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(140,94,60,0.2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .filter-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--light-brown);
+    margin-bottom: 8px;
+    font-family: 'Cinzel', serif;
+  }
+  .filter-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--saffron);
+    background: transparent;
+    color: var(--saffron);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .chip.active { background: var(--saffron); color: white; }
+
+  /* ── CONTENT ── */
+  .content {
+    padding: 16px 14px 80px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+
+
+  /* ── MAP SECTION ── */
+  .map-section {
+    background: var(--bg-card);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    border: 1px solid rgba(212,160,23,0.25);
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+  .map-section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--light-brown);
+    padding: 12px 14px 8px;
+  }
+  #map-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .map-hint {
+    text-align: center;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--light-brown);
+    padding: 6px 14px 12px;
+  }
+  .map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 0 14px 12px;
+    justify-content: center;
+  }
+  .map-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: var(--medium-brown);
+  }
+  .leg-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid var(--dark-brown);
+    flex-shrink: 0;
+  }
+
+  /* SVG map styles */
+  .sea    { fill: #C8DDED; }
+  .india  { fill: #FFF3DC; stroke: #C2940A; stroke-width: 1.5; }
+  .neighbor { fill: #E8DCC8; stroke: #C0A87A; stroke-width: 0.4; opacity: 0.7; }
+  .route-line { fill: none; stroke: #E8690A; stroke-width: 2; stroke-dasharray: 6 4; opacity: 0.7; }
+  .city-group { cursor: pointer; }
+  .city-circle { stroke: #2C1A0E; stroke-width: 1.2; }
+  .city-label {
+    font-family: 'Cinzel', serif;
+    font-size: 6.5px;
+    fill: #2C1A0E;
+    paint-order: stroke;
+    stroke: white;
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .transport-label { font-size: 9px; text-anchor: middle; pointer-events: none; }
+
+  /* ── ROUTE STRIP ── */
+  .route-section {
+    background: var(--bg-card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(212,160,23,0.2);
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .route-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--light-brown);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .route-stops {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    gap: 0;
+  }
+  .route-stops::-webkit-scrollbar { display: none; }
+  .stop-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: 52px;
+  }
+  .stop-dot {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--saffron);
+    border: 2px solid var(--deep-saffron);
+  }
+  .stop-dot.main { background: var(--red-temple); border-color: var(--dark-brown); width: 14px; height: 14px; }
+  .stop-dot.start-end { background: var(--gold); border-color: var(--dark-brown); width: 14px; height: 14px; }
+  .stop-connector {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    font-size: 11px;
+    padding: 0 2px;
+    margin-bottom: 18px;
+  }
+  .stop-name {
+    font-size: 0.56rem;
+    color: var(--medium-brown);
+    text-align: center;
+    margin-top: 4px;
+    line-height: 1.2;
+    max-width: 50px;
+    word-break: break-word;
+  }
+  .stop-name.main-name { font-weight: 700; color: var(--red-temple); font-size: 0.6rem; }
+  .stop-name.start-name { font-weight: 700; color: var(--dark-brown); font-size: 0.6rem; }
+
+  /* ── DAY CARDS ── */
+  .day-card {
+    background: var(--bg-card);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px var(--shadow);
+    border: 1px solid rgba(212,160,23,0.2);
+    transition: transform 0.2s;
+    animation: fadeSlideIn 0.35s ease both;
+  }
+  .day-card.hidden { display: none; }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-header {
+    display: flex;
+    align-items: stretch;
+    cursor: pointer;
+    user-select: none;
+  }
+  .day-badge {
+    background: linear-gradient(180deg, var(--saffron), var(--deep-saffron));
+    color: white;
+    width: 56px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 4px;
+  }
+  .day-num  { font-family: 'Cinzel', serif; font-size: 1.35rem; font-weight: 700; line-height: 1; }
+  .day-word { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.85; margin-top: 2px; }
+  .card-main { flex: 1; padding: 12px 12px 12px 10px; min-width: 0; }
+  .card-date { font-family: 'Cinzel', serif; font-size: 0.68rem; color: var(--light-brown); letter-spacing: 0.07em; margin-bottom: 3px; }
+  .card-route {
+    font-size: 1.02rem; font-weight: 600; color: var(--dark-brown);
+    line-height: 1.25; margin-bottom: 5px;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  }
+  .route-from  { color: var(--medium-brown); }
+  .route-arrow { color: var(--saffron); font-size: 0.85rem; }
+  .route-to    { color: var(--dark-brown); font-weight: 700; }
+  .card-transport {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(232,105,10,0.1); border-radius: 10px;
+    padding: 2px 8px; font-size: 0.7rem; color: var(--deep-saffron); font-weight: 600;
+  }
+  .card-chevron { font-size: 0.88rem; color: var(--light-brown); align-self: center; padding-right: 6px; transition: transform 0.25s; }
+  .day-card.open .card-chevron { transform: rotate(90deg); }
+
+  .card-body { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
+  .day-card.open .card-body { max-height: 700px; }
+  .card-body-inner {
+    padding: 0 14px 16px 66px;
+    border-top: 1px solid rgba(212,160,23,0.2);
+  }
+  .detail-section { margin-top: 12px; }
+  .detail-label {
+    font-family: 'Cinzel', serif; font-size: 0.62rem;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--saffron); margin-bottom: 5px;
+  }
+  .activities-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .activities-list li {
+    display: flex; align-items: flex-start; gap: 7px;
+    font-size: 0.88rem; color: var(--medium-brown); line-height: 1.4;
+  }
+  .activities-list li::before { content: '🪔'; font-size: 0.72rem; margin-top: 2px; flex-shrink: 0; }
+  .train-info {
+    background: linear-gradient(135deg, rgba(44,26,14,0.05), rgba(212,160,23,0.08));
+    border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+    padding: 8px 10px;
+    margin-top: 6px;
+  }
+  .train-name  { font-family: 'Cinzel', serif; font-size: 0.76rem; color: var(--dark-brown); font-weight: 600; }
+  .train-times { font-size: 0.78rem; color: var(--light-brown); margin-top: 2px; }
+  .halt-badge {
+    display: inline-block;
+    background: rgba(178,34,34,0.1); color: var(--red-temple);
+    border-radius: 8px; padding: 3px 8px;
+    font-size: 0.73rem; font-weight: 600; margin-top: 8px;
+    border: 1px solid rgba(178,34,34,0.25);
+  }
+
+  /* ── FOOTER ── */
+  .footer-note {
+    background: linear-gradient(135deg, var(--dark-brown), var(--medium-brown));
+    color: var(--soft-gold); text-align: center;
+    padding: 20px; margin-top: 6px; border-radius: 14px;
+    font-size: 0.88rem; line-height: 1.6;
+  }
+  .footer-title { font-family: 'Cinzel', serif; font-size: 0.95rem; margin-bottom: 6px; color: #FFCF80; }
+
+  /* ── MAP TOOLTIP ── */
+  .map-tooltip {
+    position: fixed;
+    background: #2C1A0E; color: #F0C060;
+    padding: 10px 14px; border-radius: 12px;
+    font-size: 0.82rem; pointer-events: none;
+    opacity: 0; transition: opacity 0.2s;
+    max-width: 220px; line-height: 1.5; z-index: 999;
+    border: 1px solid rgba(212,160,23,0.4);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    font-family: 'Crimson Pro', serif;
+  }
+  .map-tooltip.show { opacity: 1; }
+  .map-tooltip-title { font-family: 'Cinzel', serif; font-size: 0.88rem; color: #FFCF80; margin-bottom: 3px; font-weight: 600; }
+  .map-tooltip-day   { font-size: 0.73rem; color: #F0C060; margin-bottom: 3px; opacity: 0.85; }
+  .map-tooltip-acts  { font-size: 0.78rem; color: #FFE4A0; }
+
+  /* Section divider */
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--light-brown);
+    margin: 18px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(140,94,60,0.25);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <span class="om-symbol">ॐ</span>
+    <h1>Badri Yatra 2026</h1>
+    <div class="header-dates">08 May — 28 May 2026 &nbsp;·&nbsp; 21 Days</div>
+    <div class="header-organizer">Organised by <span>Raghavendra Sagarad, Dharwad</span></div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat"><span class="stat-num">21</span><span class="stat-label">Days</span></div>
+  <div class="stat"><span class="stat-num">15</span><span class="stat-label">Cities</span></div>
+  <div class="stat"><span class="stat-num">8</span><span class="stat-label">States</span></div>
+  <div class="stat"><span class="stat-num">8</span><span class="stat-label">Trains</span></div>
+  <div class="stat"><span class="stat-num">1</span><span class="stat-label">Flight</span></div>
+</div>
+
+<!-- WEEK FILTER -->
+<div class="filter-bar">
+  <div class="filter-title">Jump to week</div>
+  <div class="filter-chips">
+    <button class="chip active" onclick="filterWeek('all', this)">All 21 Days</button>
+    <button class="chip" onclick="filterWeek('week1', this)">Week 1 · 8–14 May</button>
+    <button class="chip" onclick="filterWeek('week2', this)">Week 2 · 15–21 May</button>
+    <button class="chip" onclick="filterWeek('week3', this)">Week 3 · 22–28 May</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content">
+
+
+
+  <!-- MAP SECTION -->
+  <div class="map-section">
+    <div class="map-section-title">🗺 Route across India</div>
+    <svg id="map-svg" viewBox="0 0 500 560"></svg>
+    <p class="map-hint">Tap any city marker to see details</p>
+    <div class="map-legend">
+      <div class="map-legend-item"><div class="leg-dot" style="background:#D4A017"></div>Hubli (Start/End)</div>
+      <div class="map-legend-item"><div class="leg-dot" style="background:#B22222"></div>Badrinath (Main Dham)</div>
+      <div class="map-legend-item"><div class="leg-dot" style="background:#E8690A"></div>Pilgrimage Stops</div>
+      <div class="map-legend-item">🚂 Train &nbsp;🚌 Bus &nbsp;✈ Flight</div>
+    </div>
+  </div>
+
+  <!-- ROUTE STRIP -->
+  <div class="route-section">
+    <div class="route-title">🛤 Journey Route</div>
+    <div class="route-stops">
+      <div class="stop-item"><div class="stop-dot start-end"></div><div class="stop-name start-name">Hubli</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Vijaya-wada</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Bhubaneswar</div></div>
+      <div class="stop-connector">🚌</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Puri</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Gaya</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Varanasi</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Naimi-sharanya</div></div>
+      <div class="stop-connector">🚌</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Ayodhya</div></div>
+      <div class="stop-connector">🚌</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Prayagraj</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Haridwar</div></div>
+      <div class="stop-connector">🚌</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Joshi-mutt</div></div>
+      <div class="stop-connector">🚌</div>
+      <div class="stop-item"><div class="stop-dot main"></div><div class="stop-name main-name">Badrinath</div></div>
+      <div class="stop-connector">🚌</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Mathura</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Ujjain</div></div>
+      <div class="stop-connector">🚂</div>
+      <div class="stop-item"><div class="stop-dot"></div><div class="stop-name">Mumbai</div></div>
+      <div class="stop-connector">✈</div>
+      <div class="stop-item"><div class="stop-dot start-end"></div><div class="stop-name start-name">Hubli</div></div>
+    </div>
+  </div>
+
+  <!-- ═══ WEEK 1 ═══ -->
+  <div class="section-label" data-week="week1">Week 1 &nbsp;·&nbsp; 08–14 May</div>
+
+  <!-- DAY 1 -->
+  <div class="day-card" data-week="week1" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">1</span><span class="day-word">Day</span></div>
+      <div class="card-main">
+        <div class="card-date">Thursday, 08 May 2026</div>
+        <div class="card-route"><span class="route-from">Hubli</span><span class="route-arrow">→</span><span class="route-to">Vijayawada</span></div>
+        <div class="card-transport">🚂 17226 Amravati Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">17226 / AMRAVATI EXPRESS</div>
+          <div class="train-times">Departs Hubli: 1:00 PM &nbsp;·&nbsp; Arrives Vijayawada: 09 May 3:50 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Itinerary</div>
+        <ul class="activities-list">
+          <li>Overnight journey to Vijayawada</li>
+        </ul>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- DAY 2 -->
+  <div class="day-card" data-week="week1" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">2</span><span class="day-word">Day</span></div>
+      <div class="card-main">
+        <div class="card-date">Friday, 09 May 2026</div>
+        <div class="card-route"><span class="route-from">Vijayawada</span><span class="route-arrow">→</span><span class="route-to">Bhubaneswar</span></div>
+        <div class="card-transport">🚂 18046 East Coast Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">18046 / EAST COAST EXPRESS</div>
+          <div class="train-times">Departs Vijayawada: 2:45 PM &nbsp;·&nbsp; Arrives Bhubaneswar: 10 May 5:00 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Stopover – Vijayawada</div>
+        <ul class="activities-list">
+          <li>Fresh up at Krishna River</li>
+          <li>Durga Betta Darshan</li>
+          <li>Lunch · Itinerary briefing</li>
+          <li>Proceed to Bhubaneswar by train</li>
+        </ul>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- DAY 3–4: BHUBANESWAR & PURI -->
+  <div class="day-card" data-week="week1" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">3–4</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">10–11 May 2026</div>
+        <div class="card-route"><span class="route-to">Bhubaneswar &amp; Puri</span></div>
+        <div class="card-transport">🚌 Local Buses</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Day 3 – Puri Darshan (10 May)</div>
+        <ul class="activities-list">
+          <li>Bus from Kurda Road Station to Jagannath Puri</li>
+          <li>Samudra Snana (holy sea dip)</li>
+          <li>Lunch &amp; rest at room</li>
+          <li>Evening: Jaganath Darshan</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 4 – Bhubaneswar Sightseeing (11 May)</div>
+        <ul class="activities-list">
+          <li>Konark Sun Temple</li>
+          <li>Dhavalgiri</li>
+          <li>Lingaraj Temple</li>
+          <li>Shakshi Gopal Temple</li>
+          <li>Return to Jaganathpuri for halt</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Jaganathpuri (2 nights)</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 5–7: GAYA -->
+  <div class="day-card" data-week="week1" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">5–7</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">12–14 May 2026</div>
+        <div class="card-route"><span class="route-from">Puri</span><span class="route-arrow">→</span><span class="route-to">Gaya</span></div>
+        <div class="card-transport">🚂 22823 Tejas Rajdhani Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">22823 / TEJAS RAJDHANI EXPRESS</div>
+          <div class="train-times">Departs Puri: 12 May 9:30 AM &nbsp;·&nbsp; Arrives Gaya Jn: 12 May 10:17 PM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 5 – 12 May</div>
+        <ul class="activities-list"><li>Night halt at Gaya</li></ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 6 – 13 May (Ekadashi)</div>
+        <ul class="activities-list"><li>Local sightseeing in Gaya &amp; halt</li></ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 7 – 14 May</div>
+        <ul class="activities-list">
+          <li>6:00 AM – Pitrukarya (ancestral rites)</li>
+          <li>8:00 AM – Dawadasi Parni</li>
+          <li>9:00 AM – Proceed to Gaya Railway Station</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Gaya (2 nights)</div>
+    </div></div>
+  </div>
+
+  <!-- ═══ WEEK 2 ═══ -->
+  <div class="section-label" data-week="week2">Week 2 &nbsp;·&nbsp; 15–21 May</div>
+
+  <!-- DAY 7–8: VARANASI -->
+  <div class="day-card" data-week="week2" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">7–8</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">14–15 May 2026</div>
+        <div class="card-route"><span class="route-from">Gaya</span><span class="route-arrow">→</span><span class="route-to">Varanasi (Kashi)</span></div>
+        <div class="card-transport">🚂 20887 Vande Bharat Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">20887 / VANDE BHARAT EXPRESS</div>
+          <div class="train-times">Departs Gaya Jn: 9:55 AM &nbsp;·&nbsp; Arrives Varanasi Jn: 1:00 PM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 7 – 14 May</div>
+        <ul class="activities-list">
+          <li>Kashi Vishwanath Darshan</li>
+          <li>Local sightseeing</li>
+          <li>Ganga Arati at the ghats</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 8 – 15 May</div>
+        <ul class="activities-list">
+          <li>Ganga Snana</li>
+          <li>Pitrukarya</li>
+          <li>Evening: Kashi Vishwanath Darshan (again)</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Kashi (1 night)</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 8–9: LUCKNOW + NAIMISHARANYA -->
+  <div class="day-card" data-week="week2" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">8–9</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">15–16 May 2026</div>
+        <div class="card-route"><span class="route-from">Varanasi</span><span class="route-arrow">→</span><span class="route-to">Naimisharanya</span></div>
+        <div class="card-transport">🚂 14235 BSB BE Exp · 🚌 Bus</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">14235 / BSB BE EXPRESS</div>
+          <div class="train-times">Departs Varanasi Jn: 11:05 PM (15 May) &nbsp;·&nbsp; Arrives Lucknow NR: 6:38 AM (16 May)</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 9 – 16 May</div>
+        <ul class="activities-list">
+          <li>Bus from Lucknow to Naimisharanya</li>
+          <li>Gomati River Snana</li>
+          <li>Chakra Tirtha</li>
+          <li>Local sightseeing · Lunch</li>
+          <li>Afternoon: Naimisharanya to Ayodhya</li>
+          <li>Evening: Ram Lalla Darshan</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Ayodhya</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 10–11: AYODHYA + PRAYAGRAJ -->
+  <div class="day-card" data-week="week2" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">10–11</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">17–18 May 2026</div>
+        <div class="card-route"><span class="route-from">Ayodhya</span><span class="route-arrow">→</span><span class="route-to">Prayagraj</span></div>
+        <div class="card-transport">🚌 Optional · 🚂 14234 Sarayu Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Day 10 – 17 May</div>
+        <ul class="activities-list">
+          <li>Ayodhya local sightseeing (morning)</li>
+          <li>After lunch: travel to Prayagraj (Bus/Train optional)</li>
+          <li>Halt at Prayagraj</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Train Option (18 May)</div>
+        <div class="train-info">
+          <div class="train-name">14234 / SARAYU EXPRESS</div>
+          <div class="train-times">Departs Ayodhya: 4:05 AM &nbsp;·&nbsp; Arrives Prayagraj: 7:46 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 11 – 18 May</div>
+        <ul class="activities-list">
+          <li>Ganga Snana · Pitrukarya</li>
+          <li>Local sightseeing</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Prayagraj (2 nights)</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 12–13: HARIDWAR -->
+  <div class="day-card" data-week="week2" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">12–13</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">19–20 May 2026</div>
+        <div class="card-route"><span class="route-from">Prayagraj</span><span class="route-arrow">→</span><span class="route-to">Haridwar</span></div>
+        <div class="card-transport">🚂 14113 SFG DDN Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">14113 / SFG DDN EXPRESS</div>
+          <div class="train-times">Departs Subedarganj: 8:30 PM (19 May) &nbsp;·&nbsp; Arrives Haridwar: 20 May 10:50 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 12 – 19 May</div>
+        <ul class="activities-list">
+          <li>Triveni Sangam Snana</li>
+          <li>Veni Dana · Marada Bagna Program</li>
+          <li>Evening rest · Night: train to Haridwar</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 13 – 20 May</div>
+        <ul class="activities-list">
+          <li>Reach Haridwar 11:00 AM</li>
+          <li>Ganga Snana · Lunch · Full rest</li>
+          <li>Evening: Ganga Arati</li>
+          <li>⚠️ No sightseeing – rest for Badri Yatra ahead</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Haridwar (1 night)</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 14: JOSHIMUTT -->
+  <div class="day-card" data-week="week2" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">14</span><span class="day-word">Day</span></div>
+      <div class="card-main">
+        <div class="card-date">Friday, 21 May 2026</div>
+        <div class="card-route"><span class="route-from">Haridwar</span><span class="route-arrow">→</span><span class="route-to">Joshimutt</span></div>
+        <div class="card-transport">🚌 By Bus</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Itinerary</div>
+        <ul class="activities-list">
+          <li>Early morning: Rishikesh Darshan</li>
+          <li>Continue to Joshi Mutt by bus</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Joshi Mutt</div>
+    </div></div>
+  </div>
+
+  <!-- ═══ WEEK 3 ═══ -->
+  <div class="section-label" data-week="week3">Week 3 &nbsp;·&nbsp; 22–28 May</div>
+
+  <!-- DAY 15–16: BADRINATH -->
+  <div class="day-card" data-week="week3" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">15–16</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">22–23 May 2026</div>
+        <div class="card-route"><span class="route-from">Joshi Mutt</span><span class="route-arrow">→</span><span class="route-to">Badrinath ⭐</span></div>
+        <div class="card-transport">🚌 By Bus</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Day 15 – 22 May ⭐ Main Darshan</div>
+        <ul class="activities-list">
+          <li>5:00 AM – Start to Badrinath</li>
+          <li>Alaknanda Snana</li>
+          <li>Pitrukarya at Brhmakapala</li>
+          <li>Taptakund Snana (hot spring)</li>
+          <li>Lunch · Evening: Badrinarayan Darshan</li>
+          <li>SND Seva (optional)</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 16 – 23 May (subject to climate)</div>
+        <ul class="activities-list">
+          <li>Manna Point · Snana · Darshan</li>
+          <li>Lunch at Badrinath</li>
+          <li>Halt at Srinagar (Gadwal)</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Badrinath / Srinagar (Gadwal)</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 17: RETURN TO HARIDWAR -->
+  <div class="day-card" data-week="week3" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">17</span><span class="day-word">Day</span></div>
+      <div class="card-main">
+        <div class="card-date">Sunday, 24 May 2026</div>
+        <div class="card-route"><span class="route-from">Srinagar</span><span class="route-arrow">→</span><span class="route-to">Haridwar</span></div>
+        <div class="card-transport">🚌 By Bus</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Itinerary</div>
+        <ul class="activities-list">
+          <li>6:00 AM – Depart Srinagar (Gadwal)</li>
+          <li>Drive to Haridwar · Lunch · Rest</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Haridwar</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 18–19: MATHURA / VRINDAVAN -->
+  <div class="day-card" data-week="week3" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">18–19</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">25–26 May 2026</div>
+        <div class="card-route"><span class="route-from">Haridwar</span><span class="route-arrow">→</span><span class="route-to">Mathura / Vrindavan</span></div>
+        <div class="card-transport">🚂 12402 DDN Kota AC Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">12402 / DDN KOTA AC EXPRESS</div>
+          <div class="train-times">Departs Haridwar Jn: 00:14 AM (26 May) &nbsp;·&nbsp; Arrives Mathura Jn: 6:18 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 19 – 26 May</div>
+        <ul class="activities-list">
+          <li>Sri Krishna Janma Stahala Darshan</li>
+          <li>Vrindavan Prem Mandir</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Mathura area</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 19–20: UJJAIN -->
+  <div class="day-card" data-week="week3" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">19–20</span><span class="day-word">Days</span></div>
+      <div class="card-main">
+        <div class="card-date">26–27 May 2026</div>
+        <div class="card-route"><span class="route-from">Mathura</span><span class="route-arrow">→</span><span class="route-to">Ujjain</span></div>
+        <div class="card-transport">🚂 14310 Ujjaini Exp</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train Details</div>
+        <div class="train-info">
+          <div class="train-name">14310 / UJJAINI EXPRESS</div>
+          <div class="train-times">Departs Mathura Jn: 3:30 PM (26 May) &nbsp;·&nbsp; Arrives Ujjain Jn: 27 May 3:55 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 20 – 27 May</div>
+        <ul class="activities-list">
+          <li>Shipra River Snana</li>
+          <li>Kalabhirava Darshan</li>
+          <li>Local sightseeing (Ekadashi)</li>
+        </ul>
+      </div>
+      <div class="halt-badge">🛏 Halt: Ujjain</div>
+    </div></div>
+  </div>
+
+  <!-- DAY 21: MUMBAI + FLIGHT HOME -->
+  <div class="day-card" data-week="week3" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="day-badge"><span class="day-num">21</span><span class="day-word">Day</span></div>
+      <div class="card-main">
+        <div class="card-date">Thursday, 28 May 2026</div>
+        <div class="card-route"><span class="route-from">Ujjain</span><span class="route-arrow">→</span><span class="route-to">Mumbai → Hubli ✈</span></div>
+        <div class="card-transport">🚂 12962 Avantika Exp · ✈ Indigo 6E736</div>
+      </div>
+      <div class="card-chevron">▶</div>
+    </div>
+    <div class="card-body"><div class="card-body-inner">
+      <div class="detail-section">
+        <div class="detail-label">Train to Mumbai</div>
+        <div class="train-info">
+          <div class="train-name">12962 / AVANTIKA EXPRESS</div>
+          <div class="train-times">Departs Ujjain: 6:55 PM (27 May) &nbsp;·&nbsp; Arrives Mumbai Central: 28 May 6:40 AM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Flight Details</div>
+        <div class="train-info">
+          <div class="train-name">INDIGO 6E 736 (A320)</div>
+          <div class="train-times">Departs Navi Mumbai: 5:15 PM &nbsp;·&nbsp; Arrives Hubli Airport: 6:20 PM</div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Day 21 Activities</div>
+        <ul class="activities-list">
+          <li>Morning: Mulund Uttaradi Mutt</li>
+          <li>Snana · Dwadashi Parni</li>
+          <li>1:00 PM – Navi Mumbai Airport transfer</li>
+          <li>✈ Fly home to Hubli — Yatra complete!</li>
+        </ul>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer-note">
+    <div class="footer-title">🙏 A Note</div>
+    On this sacred journey we will travel by Vande Bharat Express, Tejas Express &amp; Airlines.<br><br>
+    <strong>Jai Badri Vishal! &nbsp;🛕</strong>
+  </div>
+
+</div><!-- /content -->
+
+<!-- MAP TOOLTIP -->
+<div class="map-tooltip" id="mapTooltip"></div>
+
+<script>
+// ── CARD TOGGLE ──
+function toggleCard(card) { card.classList.toggle('open'); }
+
+// ── WEEK FILTER ──
+function filterWeek(week, btn) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.day-card, .section-label').forEach(el => {
+    if (week === 'all') {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.toggle('hidden', el.dataset.week !== week);
+    }
+  });
+}
+
+// ── MAP ──
+const MAP_W = 500, MAP_H = 560;
+
+const cities = [
+  { name: 'Hubli',         lon: 75.124, lat: 15.361, day: 'Day 1 · 08 May',       acts: 'Departure point\nTrain: Amravati Exp (17226)',                               color: '#D4A017', r: 7 },
+  { name: 'Vijayawada',    lon: 80.632, lat: 16.509, day: 'Day 2 · 09 May',       acts: 'Krishna River · Durga Betta Darshan\nTrain: East Coast Exp (18046)',          color: '#E8690A', r: 5 },
+  { name: 'Bhubaneswar',   lon: 85.833, lat: 20.296, day: 'Day 3–4 · 10–11 May', acts: 'Konark · Lingaraj Temple\nShakshi Gopal · Dhavalgiri',                         color: '#E8690A', r: 5 },
+  { name: 'Puri',          lon: 85.818, lat: 19.799, day: 'Day 3 · 10 May',       acts: 'Jagannath Darshan · Samudra Snana',                                            color: '#E8690A', r: 5 },
+  { name: 'Gaya',          lon: 84.999, lat: 24.796, day: 'Day 5–7 · 12–14 May', acts: 'Pitrukarya · Dawadasi Parni\nTrain: Tejas Rajdhani (22823)',                   color: '#E8690A', r: 5 },
+  { name: 'Varanasi',      lon: 82.973, lat: 25.317, day: 'Day 7–8 · 14–15 May', acts: 'Kashi Vishwanath Darshan\nGanga Arati · Ganga Snana\nVande Bharat (20887)',   color: '#E8690A', r: 5 },
+  { name: 'Naimisharanya', lon: 80.498, lat: 26.929, day: 'Day 9 · 16 May',       acts: 'Gomati River Snana · Chakra Tirtha\nBy Bus from Lucknow',                     color: '#E8690A', r: 5 },
+  { name: 'Ayodhya',       lon: 82.194, lat: 26.795, day: 'Day 9–10 · 16–17 May',acts: 'Ram Lalla Darshan\nLocal Sightseeing',                                          color: '#E8690A', r: 5 },
+  { name: 'Prayagraj',     lon: 81.846, lat: 25.435, day: 'Day 11 · 18 May',      acts: 'Triveni Sangam Snana\nPitrukarya · Local sightseeing',                         color: '#E8690A', r: 5 },
+  { name: 'Haridwar',      lon: 78.164, lat: 29.945, day: 'Day 13–14 · 20–21 May',acts: 'Ganga Snana · Ganga Arati\nRest before Badri Yatra',                          color: '#E8690A', r: 5 },
+  { name: 'Joshimutt',     lon: 79.564, lat: 30.555, day: 'Day 14 · 21 May',      acts: 'Rishikesh Darshan · By Bus\nEn route to Badrinath',                            color: '#E8690A', r: 5 },
+  { name: 'Badrinath',     lon: 79.493, lat: 30.744, day: 'Day 15–16 · 22–23 May',acts: '⭐ Badrinarayan Darshan\nAlaknanda Snana · Taptakund\nBrhmakapala Pitrukarya · Manna Point', color: '#B22222', r: 8 },
+  { name: 'Mathura',       lon: 77.673, lat: 27.492, day: 'Day 19 · 26 May',      acts: 'Krishna Janma Stahala\nVrindavan Prem Mandir',                                 color: '#E8690A', r: 5 },
+  { name: 'Ujjain',        lon: 75.768, lat: 23.179, day: 'Day 20 · 27 May',      acts: 'Shipra River Snana\nKalabhirava Darshan',                                      color: '#E8690A', r: 5 },
+  { name: 'Mumbai',        lon: 72.877, lat: 19.076, day: 'Day 21 · 28 May',      acts: 'Uttaradi Mutt · Dwadashi Parni\nFlight to Hubli (Indigo 6E736)',               color: '#E8690A', r: 5 },
+];
+
+const routeSegs = [
+  ['Hubli','Vijayawada','🚂'], ['Vijayawada','Bhubaneswar','🚂'],
+  ['Bhubaneswar','Puri','🚌'], ['Puri','Gaya','🚂'],
+  ['Gaya','Varanasi','🚂'],    ['Varanasi','Naimisharanya','🚂'],
+  ['Naimisharanya','Ayodhya','🚌'], ['Ayodhya','Prayagraj','🚌'],
+  ['Prayagraj','Haridwar','🚂'], ['Haridwar','Joshimutt','🚌'],
+  ['Joshimutt','Badrinath','🚌'], ['Badrinath','Haridwar','🚌'],
+  ['Haridwar','Mathura','🚂'], ['Mathura','Ujjain','🚂'],
+  ['Ujjain','Mumbai','🚂'],    ['Mumbai','Hubli','✈'],
+];
+
+const cityMap = Object.fromEntries(cities.map(c => [c.name, c]));
+const neighborIds = new Set([586, 156, 524, 64, 50, 104, 144]);
+
+const projection = d3.geoMercator().center([82, 22]).scale(660).translate([MAP_W/2, MAP_H/2]);
+const pathGen = d3.geoPath().projection(projection);
+const svg = d3.select('#map-svg');
+
+d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(world => {
+  const countries = topojson.feature(world, world.objects.countries);
+
+  svg.append('rect').attr('width', MAP_W).attr('height', MAP_H).attr('class', 'sea');
+
+  svg.append('g').selectAll('path')
+    .data(countries.features.filter(d => neighborIds.has(+d.id)))
+    .join('path').attr('class', 'neighbor').attr('d', pathGen);
+
+  const indiaFeature = countries.features.find(d => +d.id === 356);
+  svg.append('path').datum(indiaFeature).attr('class', 'india').attr('d', pathGen);
+
+  // Route lines + transport icons
+  const rg = svg.append('g');
+  routeSegs.forEach(([a, b, mode]) => {
+    const ca = cityMap[a], cb = cityMap[b];
+    if (!ca || !cb) return;
+    const [x1,y1] = projection([ca.lon, ca.lat]);
+    const [x2,y2] = projection([cb.lon, cb.lat]);
+    rg.append('line').attr('class','route-line').attr('x1',x1).attr('y1',y1).attr('x2',x2).attr('y2',y2);
+    rg.append('text').attr('class','transport-label')
+      .attr('x',(x1+x2)/2).attr('y',(y1+y2)/2 - 2).text(mode);
+  });
+
+  // City markers
+  const tip = document.getElementById('mapTooltip');
+  cities.forEach(city => {
+    const [cx,cy] = projection([city.lon, city.lat]);
+    const g = svg.append('g').attr('class','city-group').attr('transform',`translate(${cx},${cy})`);
+    if (city.color === '#B22222') {
+      g.append('circle').attr('r',13).attr('fill','#B22222').attr('opacity',0.18);
+    }
+    g.append('circle').attr('class','city-circle').attr('r', city.r).attr('fill', city.color);
+
+    // Per-city label offsets — carefully tuned to avoid overlap
+    const labelConfig = {
+      'Hubli':         { lx: -(city.r+3), ly: 3,   anchor: 'end'   },
+      'Vijayawada':    { lx: city.r+3,    ly: -5,  anchor: 'start' },
+      'Bhubaneswar':   { lx: city.r+3,    ly: 3,   anchor: 'start' },
+      'Puri':          { lx: city.r+3,    ly: 10,  anchor: 'start' },
+      'Gaya':          { lx: city.r+3,    ly: 10,  anchor: 'start' },
+      'Varanasi':      { lx: -(city.r+3), ly: -5,  anchor: 'end'   },
+      'Naimisharanya': { lx: -(city.r+3), ly: 3,   anchor: 'end'   },
+      'Ayodhya':       { lx: city.r+3,    ly: 3,   anchor: 'start' },
+      'Prayagraj':     { lx: city.r+3,    ly: 10,  anchor: 'start' },
+      'Haridwar':      { lx: -(city.r+3), ly: 10,  anchor: 'end'   },
+      'Joshimutt':     { lx: city.r+3,    ly: -5,  anchor: 'start' },
+      'Badrinath':     { lx: city.r+3,    ly: -6,  anchor: 'start' },
+      'Mathura':       { lx: -(city.r+3), ly: 3,   anchor: 'end'   },
+      'Ujjain':        { lx: -(city.r+3), ly: 3,   anchor: 'end'   },
+      'Mumbai':        { lx: -(city.r+3), ly: 3,   anchor: 'end'   },
+    };
+    const cfg = labelConfig[city.name] || { lx: city.r+3, ly: 3, anchor: 'start' };
+
+    g.append('text').attr('class','city-label')
+      .attr('x', cfg.lx).attr('y', cfg.ly)
+      .attr('text-anchor', cfg.anchor).text(city.name);
+
+    g.on('click touchstart', function(event) {
+      event.preventDefault();
+      tip.innerHTML = `<div class="map-tooltip-title">${city.name}</div>
+        <div class="map-tooltip-day">${city.day}</div>
+        <div class="map-tooltip-acts">${city.acts.replace(/\n/g,'<br>')}</div>`;
+      const ev = event.touches ? event.touches[0] : event;
+      tip.style.left = Math.min(ev.clientX + 14, window.innerWidth - 240) + 'px';
+      tip.style.top  = Math.max(ev.clientY - 20, 8) + 'px';
+      tip.classList.add('show');
+      setTimeout(() => tip.classList.remove('show'), 3500);
+    });
+  });
+}).catch(() => {
+  svg.append('text').attr('x', MAP_W/2).attr('y', MAP_H/2)
+    .attr('text-anchor','middle').attr('fill','#E8690A').attr('font-size','13')
+    .text('Map requires internet connection to load');
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.city-group')) document.getElementById('mapTooltip').classList.remove('show');
+});
+</script>
+</body>
+</html>
